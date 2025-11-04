@@ -1,0 +1,1661 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Test - Codecrypto Wallet v2</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      padding: 40px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+    .container {
+      background: white;
+      border-radius: 16px;
+      padding: 40px;
+      max-width: 800px;
+      width: 100%;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+    }
+    h1 {
+      color: #333;
+      margin-bottom: 8px;
+    }
+    .subtitle {
+      color: #666;
+      margin-bottom: 32px;
+    }
+    .section {
+      margin-bottom: 32px;
+      padding: 20px;
+      background: #f8f9fa;
+      border-radius: 12px;
+    }
+    .section h2 {
+      color: #333;
+      margin-bottom: 16px;
+      font-size: 18px;
+    }
+    .form-group {
+      margin-bottom: 16px;
+    }
+    .form-group label {
+      display: block;
+      margin-bottom: 8px;
+      font-weight: 600;
+      color: #333;
+    }
+    .form-group select {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      font-size: 14px;
+      background: white;
+    }
+    .form-group select:focus {
+      outline: none;
+      border-color: #667eea;
+      box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+    }
+    .wallet-info {
+      padding: 12px;
+      background: #e7f3ff;
+      border-left: 4px solid #2196F3;
+      margin-bottom: 16px;
+      border-radius: 4px;
+    }
+    .wallet-info strong {
+      color: #1976D2;
+      font-size: 16px;
+    }
+    .wallet-info ul {
+      margin-top: 8px;
+      padding-left: 20px;
+    }
+    .wallet-info li {
+      color: #555;
+      line-height: 1.8;
+      list-style: none;
+      padding-left: 0;
+    }
+    .wallet-info li:before {
+      content: "✓ ";
+      color: #2196F3;
+      font-weight: bold;
+    }
+    button {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      border: none;
+      color: white;
+      padding: 12px 24px;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-right: 12px;
+      margin-bottom: 12px;
+      transition: transform 0.2s;
+    }
+    button:hover:not(:disabled) {
+      transform: translateY(-2px);
+    }
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+    .btn-secondary {
+      background: #6c757d;
+    }
+    .btn-success {
+      background: #28a745;
+    }
+    #status {
+      margin-top: 24px;
+      padding: 16px;
+      background: #f0f0f0;
+      border-radius: 8px;
+      font-family: 'Courier New', monospace;
+      font-size: 14px;
+      word-break: break-all;
+      max-height: 300px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+    }
+    #status.success {
+      background: #d4edda;
+      color: #155724;
+      border: 1px solid #c3e6cb;
+    }
+    #status.error {
+      background: #f8d7da;
+      color: #721c24;
+      border: 1px solid #f5c6cb;
+    }
+    .icon {
+      margin-right: 8px;
+    }
+    .connection-info {
+      background: #e7f5e7;
+      border-left: 4px solid #28a745;
+      border-radius: 8px;
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+    .info-item {
+      margin-bottom: 12px;
+      font-size: 15px;
+    }
+    .info-item:last-child {
+      margin-bottom: 0;
+    }
+    .info-item strong {
+      color: #155724;
+      display: inline-block;
+      min-width: 100px;
+    }
+    .info-item span {
+      color: #333;
+      font-family: 'Courier New', monospace;
+      word-break: break-all;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🦊 Test de Codecrypto Wallet</h1>
+    <p class="subtitle">Prueba y compara múltiples wallets de Ethereum</p>
+
+    <div id="wallet-info-box" class="wallet-info" style="display: none;">
+      <strong>📋 Wallets Detectadas:</strong>
+      <ul id="wallets-list"></ul>
+    </div>
+
+    <div class="section">
+      <h2>1. Estado de la Conexión</h2>
+      
+      <!-- Sección de selección (se oculta cuando hay conexión) -->
+      <div id="wallet-selection-section">
+        <div class="form-group">
+          <label for="wallet-select">Selecciona una Wallet:</label>
+          <select id="wallet-select">
+            <option value="">-- Selecciona una wallet --</option>
+          </select>
+        </div>
+        <button id="refresh-wallets-btn">🔄 Refrescar Wallets</button>
+        <button id="connect-btn" class="btn-success">🔌 Conectar con Wallet Seleccionada</button>
+      </div>
+      
+      <!-- Sección de estado de conexión (se muestra cuando hay conexión) -->
+      <div id="connection-status-section" style="display: none;">
+        <div class="connection-info">
+          <div class="info-item">
+            <strong>Cuenta:</strong> <span id="connected-account">-</span>
+          </div>
+          <div class="info-item">
+            <strong>Balance:</strong> <span id="account-balance">Cargando...</span>
+          </div>
+          <div class="info-item">
+            <strong>Red:</strong> <span id="network-name">Cargando...</span>
+          </div>
+          <div class="info-item">
+            <strong>Chain ID:</strong> <span id="chain-id">Cargando...</span>
+          </div>
+        </div>
+        <button id="disconnect-btn" class="btn-secondary" style="margin-top: 12px;">Desconectar</button>
+      </div>
+    </div>
+
+    <div class="section">
+      <h2>2. Enviar Transacción</h2>
+      <div class="form-group">
+        <label for="to-address">Cuenta Destino:</label>
+        <input type="text" id="to-address" placeholder="0x..." style="width: 100%; padding: 8px; font-family: 'Courier New', monospace; font-size: 12px;">
+      </div>
+      <div class="form-group" style="margin-top: 12px;">
+        <label for="tx-amount">Cantidad de Ether:</label>
+        <input type="text" id="tx-amount" placeholder="0.1" style="width: 100%; padding: 8px;">
+      </div>
+      <button id="send-tx-btn" class="btn-primary" style="margin-top: 16px; width: 100%;">📤 Enviar Transacción</button>
+    </div>
+
+    <div class="section">
+      <h2>3. Firmar mensaje con EIP-712</h2>
+      <div class="form-group">
+        <label for="message-to-sign">Mensaje a firmar:</label>
+        <textarea id="message-to-sign" rows="4" style="width: 100%; padding: 8px; font-family: Arial, sans-serif; resize: vertical;">Hola, esta es una prueba de firma EIP-712!</textarea>
+      </div>
+      <button id="sign-message-btn" class="btn-primary" style="margin-top: 16px; width: 100%;">✍️ Firmar Mensaje</button>
+    </div>
+
+    <!-- Prueba EIP-1559 -->
+    <div class="section">
+      <h2>6. Prueba EIP-1559 (Transacción Type 2)</h2>
+      <div class="form-group">
+        <label for="eip1559-to">Cuenta Destino:</label>
+        <input type="text" id="eip1559-to" placeholder="0x..." style="width: 100%; padding: 8px; font-family: 'Courier New', monospace; font-size: 12px;">
+      </div>
+      <div class="form-group" style="margin-top: 12px;">
+        <label for="eip1559-amount">Cantidad de Ether:</label>
+        <input type="text" id="eip1559-amount" placeholder="0.01" style="width: 100%; padding: 8px;">
+      </div>
+      <div class="form-group" style="margin-top: 12px;">
+        <label for="eip1559-maxFee">Max Fee Per Gas (Gwei):</label>
+        <input type="text" id="eip1559-maxFee" placeholder="20" style="width: 100%; padding: 8px;">
+        <small style="color: #666; font-size: 11px;">Valor en Gwei (se convertirá a Wei automáticamente)</small>
+      </div>
+      <div class="form-group" style="margin-top: 12px;">
+        <label for="eip1559-maxPriorityFee">Max Priority Fee Per Gas (Gwei):</label>
+        <input type="text" id="eip1559-maxPriorityFee" placeholder="2" style="width: 100%; padding: 8px;">
+        <small style="color: #666; font-size: 11px;">Valor en Gwei (se convertirá a Wei automáticamente)</small>
+      </div>
+      <button id="send-eip1559-tx-btn" class="btn-primary" style="margin-top: 16px; width: 100%;">⛽ Enviar Transacción EIP-1559</button>
+      <div id="eip1559-status" style="margin-top: 12px; padding: 8px; border-radius: 4px; display: none;"></div>
+    </div>
+
+    <!-- Transferencias Internas -->
+    <div class="section">
+      <h2>4. Transferencia Interna (Entre Cuentas)</h2>
+      <p style="font-size: 12px; color: #666; margin-bottom: 12px;">Transfiere fondos entre cuentas de la misma wallet</p>
+      <div class="form-group">
+        <label for="internal-from">Cuenta Origen:</label>
+        <select id="internal-from" style="width: 100%; padding: 8px; font-family: 'Courier New', monospace; font-size: 12px;">
+          <option value="">-- Selecciona cuenta origen --</option>
+        </select>
+        <small id="internal-from-error" style="color: #dc3545; font-size: 11px; display: none;"></small>
+      </div>
+      <div class="form-group" style="margin-top: 12px;">
+        <label for="internal-to">Cuenta Destino:</label>
+        <select id="internal-to" style="width: 100%; padding: 8px; font-family: 'Courier New', monospace; font-size: 12px;">
+          <option value="">-- Selecciona cuenta destino --</option>
+        </select>
+        <small id="internal-to-error" style="color: #dc3545; font-size: 11px; display: none;"></small>
+      </div>
+      <div class="form-group" style="margin-top: 12px;">
+        <label for="internal-amount">Cantidad de Ether:</label>
+        <input type="text" id="internal-amount" placeholder="0.1" style="width: 100%; padding: 8px;">
+        <small id="internal-amount-error" style="color: #dc3545; font-size: 11px; display: none;"></small>
+      </div>
+      <button id="send-internal-tx-btn" class="btn-primary" style="margin-top: 16px; width: 100%;">💸 Transferir Entre Cuentas</button>
+      <div id="internal-status" style="margin-top: 12px; padding: 8px; border-radius: 4px; display: none;"></div>
+    </div>
+
+    <!-- Prueba EIP-6963 -->
+    <div class="section">
+      <h2>7. Prueba EIP-6963 (Detección de Proveedores)</h2>
+      <div style="display: flex; gap: 8px; margin-bottom: 12px;">
+        <button id="detect-providers-btn" class="btn-primary" style="flex: 1;">🔍 Detectar Proveedores EIP-6963</button>
+        <button id="add-mock-provider-btn" class="btn-secondary" style="flex: 1;">➕ Agregar Proveedor Mock</button>
+      </div>
+      <button id="remove-mock-provider-btn" class="btn-secondary" style="margin-bottom: 12px; width: 100%; display: none;">🗑️ Remover Proveedor Mock</button>
+      <div id="providers-list" style="max-height: 300px; overflow-y: auto;">
+        <p style="color: #666;">Haz clic en "Detectar Proveedores" para ver los wallets disponibles</p>
+      </div>
+    </div>
+
+    <div id="status">Detectando wallets... (recarga la página si no aparece nada)</div>
+
+    <!-- Historial de Transacciones -->
+    <div class="section">
+      <h2>4. Historial de Transacciones</h2>
+      <button id="refresh-transactions-btn" class="btn-secondary" style="margin-bottom: 12px;">🔄 Actualizar Historial</button>
+      <div id="transaction-history" style="max-height: 400px; overflow-y: auto;">
+        <p style="color: #666;">Conecta una wallet para ver el historial.</p>
+      </div>
+    </div>
+
+    <!-- Historial de Firmas -->
+    <div class="section">
+      <h2>5. Historial de Firmas</h2>
+      <button id="refresh-signatures-btn" class="btn-secondary" style="margin-bottom: 12px;">🔄 Actualizar Historial</button>
+      <div id="signature-history" style="max-height: 400px; overflow-y: auto;">
+        <p style="color: #666;">Conecta una wallet para ver el historial.</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const status = document.getElementById('status');
+    const walletSelect = document.getElementById('wallet-select');
+    const walletsList = document.getElementById('wallets-list');
+    const walletInfoBox = document.getElementById('wallet-info-box');
+    
+    // Lista de wallets detectadas
+    let detectedWallets = [];
+    let currentProvider = null;
+    let selectedWalletIndex = null;
+    let accountsChangedHandler = null;
+    
+    function updateStatus(msg, type = '') {
+      status.textContent = msg;
+      status.className = type || '';
+    }
+
+    function updateStatusSuccess(message) {
+      updateStatus('✅ ' + message, 'success');
+    }
+
+    function updateStatusError(message) {
+      updateStatus('❌ ' + message, 'error');
+    }
+
+    // Detectar TODAS las wallets disponibles
+    function detectWallets() {
+      detectedWallets = [];
+      
+      // 1. Detectar Codecrypto Wallet (window.codecrypto)
+      try {
+        if (typeof window !== 'undefined' && typeof window.codecrypto !== 'undefined') {
+        detectedWallets.push({
+          name: 'Codecrypto Wallet',
+          id: 'codecrypto',
+          provider: window.codecrypto,
+          identifier: window.codecrypto.isCodecrypto ? 'Codecrypto (window.codecrypto)' : 'Codecrypto (window.codecrypto)'
+        });
+        }
+      } catch (e) {
+        // Silenciar error
+      }
+      
+      // 2. Detectar window.ethereum (si no es Codecrypto)
+      try {
+        if (typeof window !== 'undefined' && typeof window.ethereum !== 'undefined') {
+        // Detectar el tipo de wallet
+        let walletName = 'Unknown Wallet';
+        
+        if (window.ethereum.isCodecrypto) {
+          walletName = 'Codecrypto Wallet (via window.ethereum)';
+        } else if (window.ethereum.isMetaMask) {
+          walletName = 'MetaMask';
+        } else if (window.ethereum.isCoinbaseWallet) {
+          walletName = 'Coinbase Wallet';
+        } else {
+          walletName = 'Ethereum Provider (window.ethereum)';
+        }
+        
+        detectedWallets.push({
+          name: walletName,
+          id: window.ethereum.isCodecrypto ? 'codecrypto-ethereum' : 'ethereum-provider',
+          provider: window.ethereum,
+          identifier: walletName
+        });
+        }
+      } catch (e) {
+        // Silenciar error
+      }
+      
+      // 3. Detectar providers múltiples (algunas wallets exponen esto)
+      try {
+        if (typeof window !== 'undefined' && window.ethereum?.providers && Array.isArray(window.ethereum.providers)) {
+        window.ethereum.providers.forEach((provider, index) => {
+          let walletName = 'Unknown Provider';
+          
+          if (provider.isMetaMask) {
+            walletName = 'MetaMask (provider)';
+          } else if (provider.isCoinbaseWallet) {
+            walletName = 'Coinbase Wallet (provider)';
+          } else if (provider.isCodecrypto) {
+            walletName = 'Codecrypto Wallet (provider)';
+          } else {
+            walletName = `Provider ${index + 1}`;
+          }
+          
+          detectedWallets.push({
+            name: walletName,
+            id: `provider-${index}`,
+            provider: provider,
+            identifier: walletName
+          });
+          });
+        }
+      } catch (e) {
+        // Silenciar error
+      }
+      
+      // Actualizar UI
+      updateWalletList();
+    }
+
+    // Actualizar la lista de wallets en el DOM
+    function updateWalletList() {
+      // Limpiar listas
+      walletSelect.innerHTML = '<option value="">-- Selecciona una wallet --</option>';
+      walletsList.innerHTML = '';
+      
+      if (detectedWallets.length === 0) {
+        updateStatusError('No hay wallets detectadas. Asegúrate de tener Codecrypto Wallet instalada.');
+        walletInfoBox.style.display = 'none';
+        return;
+      }
+      
+      // Mostrar info box
+      walletInfoBox.style.display = 'block';
+      
+      // Llenar combobox
+      detectedWallets.forEach((wallet, index) => {
+        // Agregar al select
+        const option = document.createElement('option');
+        option.value = index;
+        option.textContent = wallet.name;
+        if (wallet.identifier) {
+          option.textContent += ` (${wallet.identifier})`;
+        }
+        walletSelect.appendChild(option);
+        
+        // Agregar a la lista de info
+        const li = document.createElement('li');
+        li.textContent = `${wallet.name}${wallet.identifier ? ' - ' + wallet.identifier : ''}`;
+        walletsList.appendChild(li);
+      });
+      
+      updateStatusSuccess(`${detectedWallets.length} wallet(s) detectada(s)`);
+    }
+
+    // Evento de cambio de selección
+    walletSelect.addEventListener('change', () => {
+      const index = walletSelect.value;
+      if (index !== '') {
+        selectedWalletIndex = parseInt(index);
+        currentProvider = detectedWallets[selectedWalletIndex].provider;
+        updateStatus(`Wallet seleccionada: ${detectedWallets[selectedWalletIndex].name}`);
+      } else {
+        selectedWalletIndex = null;
+        currentProvider = null;
+      }
+    });
+
+    // Botón refrescar
+    document.getElementById('refresh-wallets-btn').addEventListener('click', () => {
+      detectWallets();
+    });
+
+    // Función para actualizar cuenta, balance y chainId
+    async function updateAccountInfo(account) {
+      const accountEl = document.getElementById('connected-account');
+      const balanceEl = document.getElementById('account-balance');
+      const chainIdEl = document.getElementById('chain-id');
+      
+      if (!account) {
+        if (accountEl) accountEl.textContent = '-';
+        if (balanceEl) balanceEl.textContent = '-';
+        if (chainIdEl) chainIdEl.textContent = '-';
+        return;
+      }
+
+      // Actualizar cuenta inmediatamente
+      if (accountEl) {
+        accountEl.textContent = account;
+        console.log('✅ Cuenta actualizada en UI:', account);
+      }
+      
+      // Obtener y mostrar balance
+      if (balanceEl && currentProvider) {
+        try {
+          const balance = await currentProvider.request({
+            method: 'eth_getBalance',
+            params: [account, 'latest']
+          });
+          
+          // Convertir de Wei (hex) a ETH (decimal)
+          const balanceWei = BigInt(balance);
+          const balanceETH = Number(balanceWei) / Math.pow(10, 18);
+          
+          balanceEl.textContent = balanceETH.toFixed(6) + ' ETH';
+          console.log('✅ Balance actualizado:', balanceETH.toFixed(6) + ' ETH');
+        } catch (e) {
+          console.error('Error al obtener balance:', e);
+          balanceEl.textContent = 'Error al obtener balance';
+        }
+      }
+      
+      // Obtener y mostrar chain ID y nombre de red
+      if (chainIdEl && currentProvider) {
+        try {
+          const chainId = await currentProvider.request({ method: 'eth_chainId' });
+          // Convertir hex a decimal para mostrar ambos valores
+          const chainIdDecimal = parseInt(chainId, 16);
+          chainIdEl.textContent = `${chainId} (${chainIdDecimal})`;
+          console.log('✅ Chain ID actualizado:', chainId, 'decimal:', chainIdDecimal);
+          
+          // Obtener nombre de red
+          const networkNameEl = document.getElementById('network-name');
+          if (networkNameEl) {
+            try {
+              // El provider devuelve directamente el resultado, no envuelto en {success, result}
+              const networks = await currentProvider.request({ method: 'wallet_getNetworks' });
+              
+              if (networks && typeof networks === 'object') {
+                const network = networks[chainId];
+                if (network && network.chainName) {
+                  networkNameEl.textContent = network.chainName;
+                  console.log('✅ Red actualizada:', network.chainName);
+                } else {
+                  // Si no se encuentra la red, buscar por chainId en decimal también
+                  const foundNetwork = Object.values(networks).find((n) => 
+                    n.chainId === chainId || parseInt(n.chainId, 16) === chainIdDecimal
+                  );
+                  if (foundNetwork && foundNetwork.chainName) {
+                    networkNameEl.textContent = foundNetwork.chainName;
+                    console.log('✅ Red actualizada (búsqueda alternativa):', foundNetwork.chainName);
+                  } else {
+                    networkNameEl.textContent = 'Red desconocida';
+                    console.warn('⚠️ Red no encontrada para chainId:', chainId);
+                  }
+                }
+              } else {
+                networkNameEl.textContent = 'Error: Formato inválido';
+                console.error('Error: networks no es un objeto válido', networks);
+              }
+            } catch (e) {
+              console.error('Error al obtener nombre de red:', e);
+              networkNameEl.textContent = 'Error al obtener red';
+            }
+          }
+        } catch (e) {
+          console.error('Error al obtener chain ID:', e);
+          chainIdEl.textContent = 'Error al obtener chain ID';
+          const networkNameEl = document.getElementById('network-name');
+          if (networkNameEl) networkNameEl.textContent = 'Error';
+        }
+      }
+    }
+
+    // Función para suscribirse automáticamente a accountsChanged
+    function subscribeToAccountsChanged() {
+      if (!currentProvider) {
+        return;
+      }
+
+      // Verificar que el provider tenga el método 'on'
+      if (typeof currentProvider.on !== 'function') {
+        console.warn('Este provider no soporta eventos');
+        return;
+      }
+
+      // Crear el handler
+      accountsChangedHandler = async (accounts) => {
+        console.log('🔔 accountsChanged recibido - Raw:', accounts);
+        
+        // El evento accountsChanged según EIP-1193 pasa directamente el array de cuentas
+        const newAccount = Array.isArray(accounts) && accounts.length > 0 ? accounts[0] : null;
+        console.log('🔔 accountsChanged - Nueva cuenta:', newAccount);
+        
+        // Verificar que tenemos los elementos del DOM
+        const accountEl = document.getElementById('connected-account');
+        const balanceEl = document.getElementById('account-balance');
+        const chainIdEl = document.getElementById('chain-id');
+        
+        if (!accountEl || !balanceEl || !chainIdEl) {
+          console.error('❌ Elementos del DOM no encontrados');
+          return;
+        }
+        
+        // Actualizar cuenta inmediatamente (antes de async operations)
+        accountEl.textContent = newAccount || '-';
+        console.log('✅ Cuenta actualizada en DOM:', newAccount);
+        
+        // Actualizar cuenta, balance y chainId automáticamente
+        await updateAccountInfo(newAccount);
+        
+        // Actualizar lista de wallets para transferencias internas
+        await loadInternalTransferWallets();
+        
+        updateStatusSuccess(`Cuenta actualizada: ${newAccount || 'Desconectado'}`);
+      };
+
+      // Suscribirse al evento
+      try {
+        currentProvider.on('accountsChanged', accountsChangedHandler);
+        console.log('✅ Suscrito automáticamente a accountsChanged');
+      } catch (error) {
+        console.error('Error al suscribirse a accountsChanged:', error);
+      }
+    }
+
+    // Botón conectar
+    document.getElementById('connect-btn').addEventListener('click', async () => {
+      if (!currentProvider || selectedWalletIndex === null) {
+        updateStatusError('Por favor, selecciona una wallet primero');
+        return;
+      }
+
+      try {
+        updateStatus('Conectando...');
+        const accounts = await currentProvider.request({ 
+          method: 'eth_requestAccounts' 
+        });
+        
+        // Ocultar sección de selección
+        document.getElementById('wallet-selection-section').style.display = 'none';
+        
+        // Mostrar sección de estado de conexión
+        const statusSection = document.getElementById('connection-status-section');
+        statusSection.style.display = 'block';
+        
+        // Actualizar información inicial
+        await updateAccountInfo(accounts[0]);
+        
+        // Suscribirse automáticamente a accountsChanged
+        subscribeToAccountsChanged();
+        
+        // Cargar wallets para transferencias internas
+        await loadInternalTransferWallets();
+        
+        // Iniciar polling de historiales ahora que hay provider
+        startHistoryPolling();
+        
+        updateStatusSuccess(`Conectado a ${detectedWallets[selectedWalletIndex].name}!`);
+      } catch (error) {
+        updateStatusError(`Error al conectar: ${error.message}`);
+      }
+    });
+
+    // Botón enviar transacción
+    document.getElementById('send-tx-btn').addEventListener('click', async () => {
+      if (!currentProvider || selectedWalletIndex === null) {
+        updateStatusError('Por favor, selecciona y conecta una wallet primero');
+        return;
+      }
+
+      const toAddress = document.getElementById('to-address').value.trim();
+      const amount = document.getElementById('tx-amount').value.trim();
+
+      if (!toAddress) {
+        updateStatusError('Por favor, ingresa una cuenta destino');
+        return;
+      }
+
+      if (!amount) {
+        updateStatusError('Por favor, ingresa una cantidad');
+        return;
+      }
+
+      // Validar que la dirección tenga el formato correcto
+      if (!toAddress.startsWith('0x') || toAddress.length !== 42) {
+        updateStatusError('La dirección destino no es válida');
+        return;
+      }
+
+      try {
+        const accounts = await currentProvider.request({ method: 'eth_accounts' });
+        
+        if (accounts.length === 0) {
+          updateStatusError('No hay cuentas conectadas');
+          return;
+        }
+
+        // Convertir ether a wei de forma precisa
+        const amountFloat = parseFloat(amount);
+        if (isNaN(amountFloat) || amountFloat < 0) {
+          updateStatusError('Cantidad inválida');
+          return;
+        }
+        
+        // Convertir a wei usando multiplicación directa y BigInt para evitar problemas de precisión
+        // Usar Math.floor para evitar problemas de punto flotante
+        const amountInWei = BigInt(Math.floor(amountFloat * 1e18));
+        const value = '0x' + amountInWei.toString(16);
+        
+        console.log(`💰 Convirtiendo ${amountFloat} ETH a ${value} wei (${amountInWei.toString()} decimal)`);
+
+        updateStatus('Enviando transacción...');
+        
+        const transactionHash = await currentProvider.request({
+          method: 'eth_sendTransaction',
+          params: [{
+            from: accounts[0],
+            to: toAddress,
+            value: value
+          }]
+        });
+
+        updateStatusSuccess(`✅ Transacción enviada! Hash: ${transactionHash}`);
+        
+        // Actualizar historial de transacciones
+        setTimeout(() => {
+          loadTransactionHistory();
+        }, 3000);
+        
+        // El balance se actualizará automáticamente cuando llegue el evento accountsChanged
+        // que se emite después de que la transacción se confirme.
+        // También actualizar manualmente después de un breve delay
+        setTimeout(async () => {
+          try {
+            const updatedBalance = await currentProvider.request({
+              method: 'eth_getBalance',
+              params: [accounts[0], 'latest']
+            });
+            
+            // Convertir de Wei (hex) a ETH (decimal)
+            const balanceWei = BigInt(updatedBalance);
+            const balanceETH = Number(balanceWei) / Math.pow(10, 18);
+            
+            document.getElementById('account-balance').textContent = balanceETH.toFixed(6) + ' ETH';
+            
+            console.log('✅ Balance actualizado después de transacción:', balanceETH.toFixed(6) + ' ETH');
+          } catch (e) {
+            console.error('Error al actualizar balance:', e);
+          }
+        }, 2000); // Esperar 2 segundos para que se confirme la transacción
+        
+      } catch (error) {
+        updateStatusError(`❌ Error: ${error.message}`);
+      }
+    });
+
+    // Botón desconectar
+    document.getElementById('disconnect-btn').addEventListener('click', () => {
+      // Desuscribirse de eventos si existe handler
+      if (currentProvider && accountsChangedHandler && typeof currentProvider.removeListener === 'function') {
+        try {
+          currentProvider.removeListener('accountsChanged', accountsChangedHandler);
+          accountsChangedHandler = null;
+        } catch (e) {
+          console.error('Error al desuscribirse:', e);
+        }
+      }
+      
+      // Ocultar sección de estado de conexión
+      document.getElementById('connection-status-section').style.display = 'none';
+      
+      // Mostrar sección de selección
+      document.getElementById('wallet-selection-section').style.display = 'block';
+      
+      // Limpiar selección
+      selectedWalletIndex = null;
+      currentProvider = null;
+      walletSelect.value = '';
+      
+      // Limpiar información
+      document.getElementById('connected-account').textContent = '-';
+      document.getElementById('account-balance').textContent = 'Cargando...';
+      document.getElementById('chain-id').textContent = 'Cargando...';
+      
+      // Limpiar historiales
+      document.getElementById('transaction-history').innerHTML = '<p style="color: #666;">Conecta una wallet para ver el historial.</p>';
+      document.getElementById('signature-history').innerHTML = '<p style="color: #666;">Conecta una wallet para ver el historial.</p>';
+      
+      // Detener polling de historiales
+      stopHistoryPolling();
+      
+      updateStatusSuccess('Desconectado correctamente');
+    });
+
+    // Botón firmar mensaje EIP-712
+    document.getElementById('sign-message-btn').addEventListener('click', async () => {
+      if (!currentProvider || selectedWalletIndex === null) {
+        updateStatusError('Por favor, selecciona y conecta una wallet primero');
+        return;
+      }
+
+      const message = document.getElementById('message-to-sign').value.trim();
+
+      if (!message) {
+        updateStatusError('Por favor, ingresa un mensaje para firmar');
+        return;
+      }
+
+      try {
+        const accounts = await currentProvider.request({ method: 'eth_accounts' });
+        
+        if (accounts.length === 0) {
+          updateStatusError('No hay cuentas conectadas');
+          return;
+        }
+
+        updateStatus('Solicitando firma del mensaje...');
+
+        // Preparar datos EIP-712
+        const domain = {
+          name: 'Codecrypto Wallet',
+          version: '1',
+          chainId: await currentProvider.request({ method: 'eth_chainId' }),
+          verifyingContract: null
+        };
+
+        const types = {
+          Message: [
+            { name: 'contents', type: 'string' }
+          ]
+        };
+
+        const value = {
+          contents: message
+        };
+
+        const signature = await currentProvider.request({
+          method: 'eth_signTypedData_v4',
+          params: [accounts[0], JSON.stringify({
+            domain,
+            types,
+            primaryType: 'Message',
+            message: value
+          })]
+        });
+
+        updateStatusSuccess(`✅ Mensaje firmado exitosamente! Firma: ${signature}`);
+        
+        // Actualizar historial de firmas
+        setTimeout(() => {
+          loadSignatureHistory();
+        }, 2000);
+      } catch (error) {
+        updateStatusError(`❌ Error: ${error.message}`);
+      }
+    });
+
+
+    // Helper para verificar si el error es de contexto invalidado
+    function isExtensionContextInvalidated(error) {
+      const errorMessage = error?.message || error?.toString() || '';
+      return errorMessage.includes('Extension context invalidated') || 
+             errorMessage.includes('message port closed') ||
+             errorMessage.includes('receiving end does not exist');
+    }
+
+    // Funciones para cargar historiales
+    async function loadTransactionHistory() {
+      const container = document.getElementById('transaction-history');
+      try {
+        if (!currentProvider) {
+          container.innerHTML = '<p style="color: #666;">Conecta una wallet para ver el historial.</p>';
+          return;
+        }
+        
+        const history = await currentProvider.request({
+          method: 'wallet_getTransactionHistory',
+          params: []
+        });
+        
+        if (history.length === 0) {
+          container.innerHTML = '<p style="color: #666;">No hay transacciones registradas.</p>';
+          return;
+        }
+        
+        // Ordenar por timestamp (más reciente primero)
+        history.sort((a, b) => b.timestamp - a.timestamp);
+        
+        let html = '<div style="display: flex; flex-direction: column; gap: 12px;">';
+        
+        history.forEach((tx, index) => {
+          const date = new Date(tx.timestamp);
+          const dateStr = date.toLocaleString('es-ES');
+          const isSuccess = tx.result && !tx.error;
+          const statusColor = isSuccess ? '#28a745' : '#dc3545';
+          const statusText = isSuccess ? '✅ Exitosa' : '❌ Fallida';
+          
+          html += `
+            <div style="border: 1px solid #ddd; border-radius: 8px; padding: 16px; background: ${isSuccess ? '#f8fff9' : '#fff5f5'};">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                <strong style="color: ${statusColor};">${statusText}</strong>
+                <span style="color: #666; font-size: 12px;">${dateStr}</span>
+              </div>
+              ${tx.params && tx.params[0] ? `
+                <div style="margin-bottom: 4px;"><strong>De:</strong> <code style="font-size: 11px;">${tx.params[0].from || 'N/A'}</code></div>
+                <div style="margin-bottom: 4px;"><strong>Para:</strong> <code style="font-size: 11px;">${tx.params[0].to || 'N/A'}</code></div>
+                <div style="margin-bottom: 4px;"><strong>Valor:</strong> ${tx.params[0].value ? (BigInt(tx.params[0].value) / BigInt(1e18)).toString() + ' ETH' : 'N/A'}</div>
+              ` : ''}
+              ${tx.result ? `<div style="margin-top: 8px;"><strong>Hash:</strong> <code style="font-size: 11px; word-break: break-all;">${tx.result}</code></div>` : ''}
+              ${tx.error ? `<div style="margin-top: 8px; color: #dc3545;"><strong>Error:</strong> ${tx.error}</div>` : ''}
+            </div>
+          `;
+        });
+        
+        html += '</div>';
+        container.innerHTML = html;
+      } catch (error) {
+        // No loggear errores de contexto invalidado para evitar spam en consola
+        if (!isExtensionContextInvalidated(error)) {
+          console.error('Error loading transaction history:', error);
+        }
+        
+        // Mostrar mensaje apropiado según el tipo de error
+        if (isExtensionContextInvalidated(error)) {
+          container.innerHTML = `
+            <div style="padding: 16px; background: #fff3cd; border: 1px solid #ffc107; border-radius: 8px; text-align: center;">
+              <p style="color: #856404; margin-bottom: 12px;">⚠️ El contexto de la extensión se ha invalidado</p>
+              <p style="color: #666; font-size: 14px; margin-bottom: 12px;">Por favor, recarga la página para reconectar.</p>
+              <button onclick="location.reload()" style="padding: 8px 16px; background: #ffc107; color: #856404; border: none; border-radius: 4px; cursor: pointer; font-weight: bold;">
+                🔄 Recargar Página
+              </button>
+            </div>
+          `;
+        } else {
+          container.innerHTML = '<p style="color: #dc3545;">Error al cargar historial de transacciones</p>';
+        }
+      }
+    }
+    
+    async function loadSignatureHistory() {
+      const container = document.getElementById('signature-history');
+      try {
+        if (!currentProvider) {
+          container.innerHTML = '<p style="color: #666;">Conecta una wallet para ver el historial.</p>';
+          return;
+        }
+        
+        const history = await currentProvider.request({
+          method: 'wallet_getSignatureHistory',
+          params: []
+        });
+        
+        if (history.length === 0) {
+          container.innerHTML = '<p style="color: #666;">No hay firmas registradas.</p>';
+          return;
+        }
+        
+        // Ordenar por timestamp (más reciente primero)
+        history.sort((a, b) => b.timestamp - a.timestamp);
+        
+        let html = '<div style="display: flex; flex-direction: column; gap: 12px;">';
+        
+        history.forEach((sig, index) => {
+          const date = new Date(sig.timestamp);
+          const dateStr = date.toLocaleString('es-ES');
+          const isSuccess = sig.result && !sig.error;
+          const statusColor = isSuccess ? '#28a745' : '#dc3545';
+          const statusText = isSuccess ? '✅ Exitosa' : '❌ Fallida';
+          
+          html += `
+            <div style="border: 1px solid #ddd; border-radius: 8px; padding: 16px; background: ${isSuccess ? '#f8fff9' : '#fff5f5'};">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                <strong style="color: ${statusColor};">${statusText}</strong>
+                <span style="color: #666; font-size: 12px;">${dateStr}</span>
+              </div>
+              ${sig.params && sig.params[1] ? `
+                <div style="margin-bottom: 4px;">
+                  <strong>Datos EIP-712:</strong>
+                  <pre style="background: #f5f5f5; padding: 8px; border-radius: 4px; font-size: 11px; overflow-x: auto; margin-top: 4px;">${JSON.stringify(JSON.parse(sig.params[1]), null, 2)}</pre>
+                </div>
+              ` : ''}
+              ${sig.result ? `<div style="margin-top: 8px;"><strong>Firma:</strong> <code style="font-size: 11px; word-break: break-all;">${sig.result}</code></div>` : ''}
+              ${sig.error ? `<div style="margin-top: 8px; color: #dc3545;"><strong>Error:</strong> ${sig.error}</div>` : ''}
+            </div>
+          `;
+        });
+        
+        html += '</div>';
+        container.innerHTML = html;
+      } catch (error) {
+        // No loggear errores de contexto invalidado para evitar spam en consola
+        if (!isExtensionContextInvalidated(error)) {
+          console.error('Error loading signature history:', error);
+        }
+        
+        // Mostrar mensaje apropiado según el tipo de error
+        if (isExtensionContextInvalidated(error)) {
+          container.innerHTML = `
+            <div style="padding: 16px; background: #fff3cd; border: 1px solid #ffc107; border-radius: 8px; text-align: center;">
+              <p style="color: #856404; margin-bottom: 12px;">⚠️ El contexto de la extensión se ha invalidado</p>
+              <p style="color: #666; font-size: 14px; margin-bottom: 12px;">Por favor, recarga la página para reconectar.</p>
+              <button onclick="location.reload()" style="padding: 8px 16px; background: #ffc107; color: #856404; border: none; border-radius: 4px; cursor: pointer; font-weight: bold;">
+                🔄 Recargar Página
+              </button>
+            </div>
+          `;
+        } else {
+          container.innerHTML = '<p style="color: #dc3545;">Error al cargar historial de firmas</p>';
+        }
+      }
+    }
+    
+    // Botones para actualizar historiales
+    document.getElementById('refresh-transactions-btn').addEventListener('click', () => {
+      loadTransactionHistory();
+    });
+    
+    document.getElementById('refresh-signatures-btn').addEventListener('click', () => {
+      loadSignatureHistory();
+    });
+    
+    // Variable para el intervalo de historial (se define después de la carga inicial)
+    let historyInterval = null;
+    
+    // Función para iniciar el polling de historiales
+    function startHistoryPolling() {
+      // Limpiar intervalo anterior si existe
+      if (historyInterval) {
+        clearInterval(historyInterval);
+      }
+      
+      // Cargar historiales inmediatamente si hay provider
+      if (currentProvider) {
+        loadTransactionHistory();
+        loadSignatureHistory();
+      }
+      
+      // Iniciar polling periódico
+      historyInterval = setInterval(() => {
+        if (currentProvider) {
+          loadTransactionHistory();
+          loadSignatureHistory();
+        }
+      }, 5000); // Actualizar cada 5 segundos
+    }
+    
+    // Función para detener el polling de historiales
+    function stopHistoryPolling() {
+      if (historyInterval) {
+        clearInterval(historyInterval);
+        historyInterval = null;
+      }
+    }
+    
+    // Iniciar polling al cargar (aunque no haya provider, se actualizará cuando se conecte)
+    startHistoryPolling();
+
+    // Prueba EIP-1559: Enviar transacción con maxFeePerGas y maxPriorityFeePerGas
+    document.getElementById('send-eip1559-tx-btn').addEventListener('click', async () => {
+      if (!currentProvider || selectedWalletIndex === null) {
+        updateStatusError('Por favor, selecciona y conecta una wallet primero');
+        return;
+      }
+
+      const toAddress = document.getElementById('eip1559-to').value.trim();
+      const amount = document.getElementById('eip1559-amount').value.trim();
+      const maxFeeGwei = document.getElementById('eip1559-maxFee').value.trim();
+      const maxPriorityFeeGwei = document.getElementById('eip1559-maxPriorityFee').value.trim();
+      const statusDiv = document.getElementById('eip1559-status');
+
+      if (!toAddress) {
+        statusDiv.style.display = 'block';
+        statusDiv.style.background = '#f8d7da';
+        statusDiv.style.color = '#721c24';
+        statusDiv.textContent = '❌ Por favor, ingresa una cuenta destino';
+        return;
+      }
+
+      if (!amount) {
+        statusDiv.style.display = 'block';
+        statusDiv.style.background = '#f8d7da';
+        statusDiv.style.color = '#721c24';
+        statusDiv.textContent = '❌ Por favor, ingresa una cantidad';
+        return;
+      }
+
+      if (!maxFeeGwei || !maxPriorityFeeGwei) {
+        statusDiv.style.display = 'block';
+        statusDiv.style.background = '#f8d7da';
+        statusDiv.style.color = '#721c24';
+        statusDiv.textContent = '❌ Por favor, ingresa maxFeePerGas y maxPriorityFeePerGas';
+        return;
+      }
+
+      // Validar dirección
+      if (!toAddress.startsWith('0x') || toAddress.length !== 42) {
+        statusDiv.style.display = 'block';
+        statusDiv.style.background = '#f8d7da';
+        statusDiv.style.color = '#721c24';
+        statusDiv.textContent = '❌ La dirección destino no es válida';
+        return;
+      }
+
+      try {
+        const accounts = await currentProvider.request({ method: 'eth_accounts' });
+        
+        if (accounts.length === 0) {
+          throw new Error('No hay cuentas conectadas');
+        }
+
+        statusDiv.style.display = 'block';
+        statusDiv.style.background = '#d1ecf1';
+        statusDiv.style.color = '#0c5460';
+        statusDiv.textContent = '⏳ Enviando transacción EIP-1559...';
+
+        // Convertir ether a wei
+        const amountFloat = parseFloat(amount);
+        if (isNaN(amountFloat) || amountFloat < 0) {
+          throw new Error('Cantidad inválida');
+        }
+        
+        const amountInWei = BigInt(Math.floor(amountFloat * 1e18));
+        const value = '0x' + amountInWei.toString(16);
+
+        // Convertir Gwei a Wei para maxFeePerGas y maxPriorityFeePerGas
+        const maxFeePerGasWei = BigInt(Math.floor(parseFloat(maxFeeGwei) * 1e9));
+        const maxPriorityFeePerGasWei = BigInt(Math.floor(parseFloat(maxPriorityFeeGwei) * 1e9));
+        
+        const maxFeePerGasHex = '0x' + maxFeePerGasWei.toString(16);
+        const maxPriorityFeePerGasHex = '0x' + maxPriorityFeePerGasWei.toString(16);
+
+        console.log('📤 Enviando transacción EIP-1559:', {
+          from: accounts[0],
+          to: toAddress,
+          value: value,
+          type: '0x2',
+          maxFeePerGas: maxFeePerGasHex,
+          maxPriorityFeePerGas: maxPriorityFeePerGasHex
+        });
+
+        // Enviar transacción EIP-1559 (type: 2)
+        const transactionHash = await currentProvider.request({
+          method: 'eth_sendTransaction',
+          params: [{
+            from: accounts[0],
+            to: toAddress,
+            value: value,
+            type: '0x2', // EIP-1559
+            maxFeePerGas: maxFeePerGasHex,
+            maxPriorityFeePerGas: maxPriorityFeePerGasHex
+          }]
+        });
+
+        statusDiv.style.background = '#d4edda';
+        statusDiv.style.color = '#155724';
+        statusDiv.textContent = `✅ Transacción EIP-1559 enviada! Hash: ${transactionHash}`;
+        
+        console.log('✅ Transacción EIP-1559 enviada:', transactionHash);
+
+        // Actualizar historial
+        setTimeout(() => {
+          loadTransactionHistory();
+        }, 3000);
+
+      } catch (error) {
+        statusDiv.style.background = '#f8d7da';
+        statusDiv.style.color = '#721c24';
+        statusDiv.textContent = `❌ Error: ${error.message}`;
+        console.error('Error en transacción EIP-1559:', error);
+      }
+    });
+
+    // Prueba EIP-6963: Detectar proveedores
+    const detectedProviders = [];
+    
+    // Escuchar eventos de registro de proveedores
+    // IMPORTANTE: usar { once: false } para capturar múltiples eventos
+    window.addEventListener('wallet_registerEthereumProvider', (event) => {
+      // Filtrar eventos que no tienen detail o son null
+      if (!event || !event.detail || event.detail === null) {
+        console.warn('⚠️ Evento de registro recibido pero detail es null/undefined. Ignorando.');
+        return;
+      }
+      
+      console.log('🔔 EIP-6963: Proveedor registrado:', event.detail);
+      
+      if (event.detail && event.detail.info && event.detail.provider) {
+        // Verificar que no esté ya en la lista
+        const existingIndex = detectedProviders.findIndex(p => 
+          p && p.info && p.info.uuid === event.detail.info.uuid
+        );
+        
+        if (existingIndex === -1) {
+          detectedProviders.push(event.detail);
+          console.log(`✅ Proveedor agregado a la lista: ${event.detail.info.name} (UUID: ${event.detail.info.uuid})`);
+          console.log(`📊 Total ahora: ${detectedProviders.length} proveedor(es)`);
+          updateProvidersList();
+        } else {
+          console.log(`⚠️ Proveedor ya existe en la lista: ${event.detail.info.name}`);
+        }
+      } else {
+        console.warn('⚠️ Evento de registro recibido pero sin información válida (info o provider faltante):', event.detail);
+      }
+    }, { once: false }); // Escuchar todos los eventos, no solo el primero
+
+    // Simular un proveedor mock adicional para pruebas (opcional)
+    function createMockProvider(name, uuid, rdns) {
+      const mockProvider = {
+        isConnected: () => true,
+        request: async (args) => {
+          console.log(`[Mock ${name}] Request:`, args);
+          throw new Error(`Este es un proveedor mock (${name}) - No puede procesar solicitudes reales`);
+        },
+        on: () => {},
+        removeListener: () => {},
+        emit: () => {}
+      };
+
+      const providerInfo = {
+        uuid: uuid,
+        name: name,
+        icon: 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMzIiIGhlaWdodD0iMzIiIHZpZXdCb3g9IjAgMCAzMiAzMiIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPGNpcmNsZSBjeD0iMTYiIGN5PSIxNiIgcj0iMTYiIGZpbGw9IiM5OTk5OTkiLz4KPHBhdGggZD0iTTE2IDEwTDIyIDE2TDE2IDIyVjEwWiIgZmlsbD0id2hpdGUiLz4KPC9zdmc+',
+        rdns: rdns
+      };
+
+      // Emitir evento de registro
+      const registerEvent = new CustomEvent('wallet_registerEthereumProvider', {
+        detail: {
+          info: providerInfo,
+          provider: mockProvider
+        }
+      });
+      
+      window.dispatchEvent(registerEvent);
+      
+      return mockProvider;
+    }
+
+    // Variable para almacenar el proveedor mock
+    let mockProvider = null;
+
+    function updateProvidersList() {
+      const container = document.getElementById('providers-list');
+      
+      console.log('🔄 Actualizando lista de proveedores. Total:', detectedProviders.length);
+      
+      if (detectedProviders.length === 0) {
+        container.innerHTML = '<p style="color: #666;">No se han detectado proveedores aún. Haz clic en "Detectar Proveedores".</p>';
+        return;
+      }
+      
+      let html = '<div style="display: flex; flex-direction: column; gap: 12px;">';
+      
+      detectedProviders.forEach((providerData, index) => {
+        if (!providerData || !providerData.info) {
+          console.warn(`⚠️ Proveedor ${index} no tiene información válida:`, providerData);
+          return;
+        }
+        
+        const info = providerData.info;
+        const isCodecrypto = info.name === 'Codecrypto Wallet';
+        const isMock = info.name === 'Mock Wallet (Prueba)';
+        
+        console.log(`  📦 Renderizando proveedor ${index + 1}: ${info.name} (UUID: ${info.uuid})`);
+        
+        html += `
+          <div style="border: 1px solid ${isCodecrypto ? '#28a745' : isMock ? '#ffc107' : '#ddd'}; border-radius: 8px; padding: 16px; background: ${isCodecrypto ? '#f8fff9' : isMock ? '#fffbf0' : '#fff'};">
+            <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 12px;">
+              ${info.icon ? `<img src="${info.icon}" alt="${info.name}" style="width: 32px; height: 32px; border-radius: 4px;" onerror="this.style.display='none'">` : '<div style="width: 32px; height: 32px; background: #ccc; border-radius: 4px;"></div>'}
+              <div style="flex: 1;">
+                <strong style="color: ${isCodecrypto ? '#28a745' : isMock ? '#ff9800' : '#333'}; font-size: 16px;">${info.name || 'Proveedor desconocido'}</strong>
+                ${isCodecrypto ? '<span style="color: #28a745; font-size: 11px; margin-left: 8px;">✓ Esta es tu wallet</span>' : ''}
+                ${isMock ? '<span style="color: #ff9800; font-size: 11px; margin-left: 8px;">🧪 Mock para pruebas</span>' : ''}
+              </div>
+            </div>
+            <div style="font-size: 12px; color: #666;">
+              <div><strong>UUID:</strong> <code style="font-size: 10px; word-break: break-all;">${info.uuid || 'N/A'}</code></div>
+              ${info.rdns ? `<div style="margin-top: 4px;"><strong>RDNS:</strong> ${info.rdns}</div>` : ''}
+            </div>
+          </div>
+        `;
+      });
+      
+      html += '</div>';
+      container.innerHTML = html;
+      console.log('✅ Lista actualizada en el DOM');
+    }
+
+    document.getElementById('detect-providers-btn').addEventListener('click', () => {
+      // NO limpiar la lista - queremos mostrar todos los proveedores acumulados
+      // Solo emitir evento para solicitar que los proveedores se registren
+      // Según EIP-6963, cuando una dApp emite este evento, los wallets deben responder
+      const requestEvent = new CustomEvent('wallet_registerEthereumProvider');
+      window.dispatchEvent(requestEvent);
+      
+      // Esperar un momento para que los proveedores respondan
+      setTimeout(() => {
+        console.log(`📊 Total de proveedores detectados: ${detectedProviders.length}`);
+        updateProvidersList();
+        
+        if (detectedProviders.length === 0) {
+          const container = document.getElementById('providers-list');
+          container.innerHTML = '<p style="color: #dc3545;">⚠️ No se detectaron proveedores. Asegúrate de tener la extensión instalada y recarga la página.</p>';
+        } else {
+          updateStatusSuccess(`✅ Detectados ${detectedProviders.length} proveedor(es)`);
+        }
+      }, 500);
+    });
+
+    // Botón para agregar proveedor mock
+    document.getElementById('add-mock-provider-btn').addEventListener('click', () => {
+      if (!mockProvider) {
+        // Crear un proveedor mock con información única
+        const mockUUID = 'mock-wallet-' + Date.now();
+        mockProvider = createMockProvider(
+          'Mock Wallet (Prueba)',
+          mockUUID,
+          'io.mock.wallet'
+        );
+        
+        // Esperar un momento para que el evento se procese
+        setTimeout(() => {
+          // Forzar actualización de la lista
+          updateProvidersList();
+          
+          // Mostrar botón de remover
+          document.getElementById('remove-mock-provider-btn').style.display = 'block';
+          document.getElementById('add-mock-provider-btn').textContent = '➕ Proveedor Mock Agregado';
+          document.getElementById('add-mock-provider-btn').disabled = true;
+          
+          if (detectedProviders.length > 0) {
+            updateStatusSuccess(`✅ Proveedor mock agregado. Total: ${detectedProviders.length} proveedor(es) detectado(s).`);
+          } else {
+            updateStatusSuccess('✅ Proveedor mock agregado. Haz clic en "Detectar Proveedores" para verlo.');
+          }
+        }, 100);
+      }
+    });
+
+    // Botón para remover proveedor mock
+    document.getElementById('remove-mock-provider-btn').addEventListener('click', () => {
+      if (mockProvider) {
+        // Remover de la lista de proveedores detectados
+        const mockIndex = detectedProviders.findIndex(p => 
+          p.info.name === 'Mock Wallet (Prueba)'
+        );
+        
+        if (mockIndex !== -1) {
+          detectedProviders.splice(mockIndex, 1);
+          updateProvidersList();
+        }
+        
+        mockProvider = null;
+        
+        // Ocultar botón de remover
+        document.getElementById('remove-mock-provider-btn').style.display = 'none';
+        document.getElementById('add-mock-provider-btn').textContent = '➕ Agregar Proveedor Mock';
+        document.getElementById('add-mock-provider-btn').disabled = false;
+        
+        updateStatusSuccess('✅ Proveedor mock removido.');
+      }
+    });
+
+    // Detectar proveedores automáticamente al cargar
+    setTimeout(() => {
+      // Los proveedores ya deberían haberse registrado al cargar
+      updateProvidersList();
+    }, 1000);
+
+    // Función para validar dirección Ethereum
+    function isValidAddress(address) {
+      return /^0x[a-fA-F0-9]{40}$/.test(address);
+    }
+
+    // Función para validar cantidad (debe ser un número positivo)
+    function isValidAmount(amount) {
+      const num = parseFloat(amount);
+      return !isNaN(num) && num > 0 && isFinite(num);
+    }
+
+    // Función para mostrar error en campo
+    function showFieldError(fieldId, errorId, message) {
+      const field = document.getElementById(fieldId);
+      const errorEl = document.getElementById(errorId);
+      if (field) {
+        field.style.borderColor = '#dc3545';
+      }
+      if (errorEl) {
+        errorEl.textContent = message;
+        errorEl.style.display = 'block';
+      }
+    }
+
+    // Función para limpiar error de campo
+    function clearFieldError(fieldId, errorId) {
+      const field = document.getElementById(fieldId);
+      const errorEl = document.getElementById(errorId);
+      if (field) {
+        field.style.borderColor = '';
+      }
+      if (errorEl) {
+        errorEl.style.display = 'none';
+      }
+    }
+
+    // Función para cargar wallets disponibles en los selects de transferencias internas
+    async function loadInternalTransferWallets() {
+      const fromSelect = document.getElementById('internal-from');
+      const toSelect = document.getElementById('internal-to');
+      
+      if (!fromSelect || !toSelect) return;
+      
+      try {
+        // Obtener todas las cuentas de todas las wallets usando el nuevo método
+        let allAccounts = [];
+        
+        if (currentProvider) {
+          try {
+            // Intentar obtener todas las cuentas usando wallet_getAllAccounts
+            const response = await currentProvider.request({ method: 'wallet_getAllAccounts' });
+            if (response && Array.isArray(response)) {
+              allAccounts = response;
+            }
+          } catch (e) {
+            console.warn('Error obteniendo todas las cuentas con wallet_getAllAccounts:', e);
+            // Fallback: intentar con eth_accounts (solo devuelve la cuenta conectada)
+            try {
+              const accounts = await currentProvider.request({ method: 'eth_accounts' });
+              if (accounts && Array.isArray(accounts)) {
+                allAccounts = accounts;
+              }
+            } catch (e2) {
+              console.error('Error obteniendo cuentas:', e2);
+            }
+          }
+        }
+        
+        // Limpiar selects
+        fromSelect.innerHTML = '<option value="">-- Selecciona cuenta origen --</option>';
+        toSelect.innerHTML = '<option value="">-- Selecciona cuenta destino --</option>';
+        
+        if (allAccounts.length > 0) {
+          // Agregar todas las cuentas disponibles
+          allAccounts.forEach(address => {
+            if (address && typeof address === 'string') {
+              const shortAddress = `${address.slice(0, 6)}...${address.slice(-4)}`;
+              
+              const fromOption = document.createElement('option');
+              fromOption.value = address;
+              fromOption.textContent = `${shortAddress}`;
+              fromSelect.appendChild(fromOption);
+              
+              const toOption = document.createElement('option');
+              toOption.value = address;
+              toOption.textContent = `${shortAddress}`;
+              toSelect.appendChild(toOption);
+            }
+          });
+          
+          console.log(`✅ ${allAccounts.length} cuenta(s) cargada(s) para transferencias internas`);
+        } else {
+          console.warn('⚠️ No se encontraron cuentas para transferencias internas');
+        }
+      } catch (error) {
+        console.error('Error loading wallets for internal transfer:', error);
+      }
+    }
+
+    // Botón de transferencia interna
+    document.getElementById('send-internal-tx-btn')?.addEventListener('click', async () => {
+      if (!currentProvider || selectedWalletIndex === null) {
+        updateStatusError('Por favor, selecciona y conecta una wallet primero');
+        return;
+      }
+
+      const fromAddress = document.getElementById('internal-from').value.trim();
+      const toAddress = document.getElementById('internal-to').value.trim();
+      const amount = document.getElementById('internal-amount').value.trim();
+
+      // Validaciones
+      let hasErrors = false;
+
+      clearFieldError('internal-from', 'internal-from-error');
+      clearFieldError('internal-to', 'internal-to-error');
+      clearFieldError('internal-amount', 'internal-amount-error');
+
+      if (!fromAddress) {
+        showFieldError('internal-from', 'internal-from-error', 'Por favor, selecciona una cuenta origen');
+        hasErrors = true;
+      } else if (!isValidAddress(fromAddress)) {
+        showFieldError('internal-from', 'internal-from-error', 'Dirección origen inválida');
+        hasErrors = true;
+      }
+
+      if (!toAddress) {
+        showFieldError('internal-to', 'internal-to-error', 'Por favor, selecciona una cuenta destino');
+        hasErrors = true;
+      } else if (!isValidAddress(toAddress)) {
+        showFieldError('internal-to', 'internal-to-error', 'Dirección destino inválida');
+        hasErrors = true;
+      }
+
+      if (fromAddress === toAddress) {
+        showFieldError('internal-to', 'internal-to-error', 'La cuenta origen y destino no pueden ser la misma');
+        hasErrors = true;
+      }
+
+      if (!amount) {
+        showFieldError('internal-amount', 'internal-amount-error', 'Por favor, ingresa una cantidad');
+        hasErrors = true;
+      } else if (!isValidAmount(amount)) {
+        showFieldError('internal-amount', 'internal-amount-error', 'Cantidad inválida. Debe ser un número positivo');
+        hasErrors = true;
+      }
+
+      if (hasErrors) {
+        return;
+      }
+
+      const statusEl = document.getElementById('internal-status');
+      statusEl.style.display = 'block';
+      statusEl.style.background = '#fff3cd';
+      statusEl.style.color = '#856404';
+      statusEl.textContent = '⏳ Enviando transacción...';
+
+      try {
+        // Convertir ether a wei de forma precisa
+        const amountFloat = parseFloat(amount);
+        const amountWei = BigInt(Math.floor(amountFloat * 1e18));
+        const amountHex = '0x' + amountWei.toString(16);
+
+        const txHash = await currentProvider.request({
+          method: 'eth_sendTransaction',
+          params: [{
+            from: fromAddress,
+            to: toAddress,
+            value: amountHex,
+          }]
+        });
+
+        statusEl.style.background = '#d4edda';
+        statusEl.style.color = '#155724';
+        statusEl.textContent = `✅ Transacción enviada! Hash: ${txHash}`;
+
+        // Actualizar balances después de un delay
+        setTimeout(async () => {
+          await updateAccountInfo(fromAddress);
+          await updateAccountInfo(toAddress);
+        }, 2000);
+
+      } catch (error) {
+        statusEl.style.background = '#f8d7da';
+        statusEl.style.color = '#721c24';
+        statusEl.textContent = `❌ Error: ${error.message}`;
+      }
+    });
+
+    // Restaurar estado al cargar
+    async function restoreState() {
+      try {
+        // Verificar si hay una conexión previa
+        if (currentProvider) {
+          const accounts = await currentProvider.request({ method: 'eth_accounts' });
+          if (accounts && accounts.length > 0) {
+            // Restaurar cuenta conectada
+            document.getElementById('wallet-selection-section').style.display = 'none';
+            document.getElementById('connection-status-section').style.display = 'block';
+            
+            // Actualizar información
+            await updateAccountInfo(accounts[0]);
+            
+            // Suscribirse a accountsChanged
+            subscribeToAccountsChanged();
+            
+            // Cargar wallets para transferencias internas
+            await loadInternalTransferWallets();
+            
+            // Reiniciar polling de historiales ahora que hay provider
+            startHistoryPolling();
+            
+            console.log('✅ Estado restaurado');
+          }
+        } else {
+          // Si no hay provider aún, intentar detectar wallets primero
+          detectWallets();
+        }
+      } catch (error) {
+        console.error('Error restoring state:', error);
+      }
+    }
+
+    // Mejorar validación de formularios existentes
+    const toAddressInput = document.getElementById('to-address');
+    const txAmountInput = document.getElementById('tx-amount');
+    const eip1559ToInput = document.getElementById('eip1559-to');
+    const eip1559AmountInput = document.getElementById('eip1559-amount');
+
+    if (toAddressInput) {
+      toAddressInput.addEventListener('blur', () => {
+        const value = toAddressInput.value.trim();
+        if (value && !isValidAddress(value)) {
+          toAddressInput.style.borderColor = '#dc3545';
+        } else {
+          toAddressInput.style.borderColor = '';
+        }
+      });
+    }
+
+    if (txAmountInput) {
+      txAmountInput.addEventListener('blur', () => {
+        const value = txAmountInput.value.trim();
+        if (value && !isValidAmount(value)) {
+          txAmountInput.style.borderColor = '#dc3545';
+        } else {
+          txAmountInput.style.borderColor = '';
+        }
+      });
+    }
+
+    if (eip1559ToInput) {
+      eip1559ToInput.addEventListener('blur', () => {
+        const value = eip1559ToInput.value.trim();
+        if (value && !isValidAddress(value)) {
+          eip1559ToInput.style.borderColor = '#dc3545';
+        } else {
+          eip1559ToInput.style.borderColor = '';
+        }
+      });
+    }
+
+    if (eip1559AmountInput) {
+      eip1559AmountInput.addEventListener('blur', () => {
+        const value = eip1559AmountInput.value.trim();
+        if (value && !isValidAmount(value)) {
+          eip1559AmountInput.style.borderColor = '#dc3545';
+        } else {
+          eip1559AmountInput.style.borderColor = '';
+        }
+      });
+    }
+
+    // Inicializar al cargar con retraso para permitir que inyecten los scripts
+    window.addEventListener('DOMContentLoaded', () => {
+      setTimeout(async () => {
+        detectWallets();
+        // Restaurar estado después de detectar wallets
+        setTimeout(() => {
+          restoreState();
+        }, 1000);
+      }, 500);
+    });
+
+    // También restaurar cuando cambie la cuenta conectada
+    window.addEventListener('accountsChanged', async () => {
+      await loadInternalTransferWallets();
+    });
+  </script>
+</body>
+</html>
+
+
+
